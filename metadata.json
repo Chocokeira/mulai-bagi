@@ -1,0 +1,5 @@
+{
+  "name": "Mulai Bagi",
+  "description": "Chatbot split bill Cafe Mula: foto bill, sebut siapa pesan apa, lalu bagikan rincian per orang ke WhatsApp. Bagianmu otomatis tercatat sebagai pengeluaran.",
+  "requestFramePermissions": ["camera"]
+}

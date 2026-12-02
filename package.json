@@ -1,0 +1,20 @@
+{
+  "name": "mulai-bagi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chatbot split bill Cafe Mula dengan pencatatan pengeluaran",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch server.js",
+    "start": "node --env-file-if-exists=.env server.js",
+    "build": "echo \"Tidak perlu build\""
+  },
+  "engines": {
+    "node": ">=22.9"
+  },
+  "dependencies": {
+    "@google/genai": "latest",
+    "express": "^5.1.0"
+  }
+}
