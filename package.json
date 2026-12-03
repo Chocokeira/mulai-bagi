@@ -1,20 +1,20 @@
 {
   "name": "mulai-bagi",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Chatbot split bill Cafe Mula dengan pencatatan pengeluaran",
+  "description": "Chatbot split bill dengan pencatatan pengeluaran",
   "type": "module",
-  "main": "server.js",
   "scripts": {
-    "dev": "node --env-file-if-exists=.env --watch server.js",
-    "start": "node --env-file-if-exists=.env server.js",
-    "build": "echo \"Tidak perlu build\""
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "test:inferhub": "node --env-file-if-exists=.dev.vars scripts/test-inferhub.mjs",
+    "fixtures": "python3 scripts/make-fixtures.py"
   },
   "engines": {
     "node": ">=22.9"
   },
-  "dependencies": {
-    "@google/genai": "latest",
-    "express": "^5.1.0"
+  "devDependencies": {
+    "wrangler": "^4.0.0"
   }
 }

@@ -1,0 +1,32 @@
+{
+  "merchant": "Cafe Mula",
+  "date": "2026-11-28",
+  "currency": "IDR",
+  "items": [
+    {
+      "name": "Kopi Susu Mula",
+      "qty": 2,
+      "total": 56000
+    },
+    {
+      "name": "Matcha Latte",
+      "qty": 1,
+      "total": 32000
+    },
+    {
+      "name": "Croissant Butter",
+      "qty": 1,
+      "total": 27000
+    },
+    {
+      "name": "Nasi Goreng Mula",
+      "qty": 1,
+      "total": 45000
+    }
+  ],
+  "subtotal": 160000,
+  "service": 8000,
+  "tax": 16800,
+  "discount": null,
+  "total": 184800
+}

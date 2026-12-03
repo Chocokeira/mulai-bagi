@@ -1,0 +1,37 @@
+{
+  "merchant": "Rumah Makan Daun Pisang",
+  "date": "2026-11-20",
+  "currency": "IDR",
+  "items": [
+    {
+      "name": "Ayam Bakar Madu",
+      "qty": 2,
+      "total": 76000
+    },
+    {
+      "name": "Nasi Putih",
+      "qty": 3,
+      "total": 18000
+    },
+    {
+      "name": "Sayur Asem",
+      "qty": 1,
+      "total": 15000
+    },
+    {
+      "name": "Es Teh Manis",
+      "qty": 3,
+      "total": 21000
+    },
+    {
+      "name": "Sambal Matah",
+      "qty": 1,
+      "total": 8000
+    }
+  ],
+  "subtotal": 138000,
+  "service": null,
+  "tax": 12420,
+  "discount": 13800,
+  "total": 136620
+}

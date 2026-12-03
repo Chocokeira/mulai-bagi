@@ -1,0 +1,37 @@
+{
+  "merchant": "Toko Serba Ada 24",
+  "date": "2026-11-25",
+  "currency": "IDR",
+  "items": [
+    {
+      "name": "AIR MINERAL 600ML",
+      "qty": 2,
+      "total": 8000
+    },
+    {
+      "name": "ROTI TAWAR KUPAS",
+      "qty": 1,
+      "total": 16500
+    },
+    {
+      "name": "SUSU UHT COKLAT 1L",
+      "qty": 1,
+      "total": 19900
+    },
+    {
+      "name": "MIE GORENG INSTAN",
+      "qty": 5,
+      "total": 17500
+    },
+    {
+      "name": "KOPI SACHET 3IN1",
+      "qty": 10,
+      "total": 15000
+    }
+  ],
+  "subtotal": 76900,
+  "service": null,
+  "tax": null,
+  "discount": 2000,
+  "total": 74900
+}

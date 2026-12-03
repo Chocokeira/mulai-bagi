@@ -1,59 +1,56 @@
 # Mulai Bagi
 
-Web app chatbot untuk split bill di **Cafe Mula** sekaligus mencatat pengeluaran pribadi.
+Web app chatbot untuk split bill dari foto struk, sekaligus mencatat pengeluaran pribadi per akun.
 
-Foto bill → sebut siapa pesan apa → bagian tiap orang (sudah termasuk service charge dan pajak) siap dibagikan ke WhatsApp bersama nomor rekening tujuan. Bagian milik pengguna ("aku") otomatis tercatat sebagai pengeluaran.
+Foto struk → cek angka yang terbaca → sebut siapa pesan apa → bagian tiap orang (sudah termasuk service charge, pajak, dan diskon) siap dibagikan ke WhatsApp bersama nomor rekening tujuan. Jatah pribadi pengguna bisa disimpan ke akunnya.
 
 ## Fitur
 
-- **Chatbot split bill**
-  - Baca foto struk dengan Gemini: nama menu, qty, harga, service, pajak, diskon
-  - Kartu menu yang bisa diedit, dengan peringatan kalau total tidak cocok dengan struk
-  - Pembagian lewat chat bebas ("aku 1 dan 3, Budi 2, fries dibagi semua") atau tap nama per menu
-  - Menu bisa dibagi beberapa orang, termasuk dengan bobot
-  - Service, pajak, dan diskon dibagi proporsional; pembulatan dijaga supaya jumlahnya sama persis dengan total bill
-  - Share ke WhatsApp (grup atau per orang) dan salin teks
-- **Pengeluaran**: total per bulan, perbandingan dengan bulan lalu, grafik 6 bulan, daftar transaksi, catatan manual, dan uang talangan yang bisa ditandai lunas
-- **Rekening**: simpan beberapa rekening bank atau e-wallet, pilih rekening utama
-- **Landing page**
+- **Baca struk** lewat InferHub (model vision): merchant, tanggal, mata uang, item, qty, harga, subtotal, service, pajak, diskon, total. Nilai yang tidak yakin diberi tanda kuning. Foto buram atau terpotong menghasilkan pesan jelas dan permintaan foto ulang.
+- **Cek angka**: jumlah item dibandingkan dengan subtotal dan total di struk. Kalau tidak cocok, pengguna diminta memeriksa sebelum lanjut.
+- **Split dihitung oleh kode**, bukan oleh AI, dalam satuan terkecil mata uang. Jumlah bagian semua orang selalu sama persis dengan total, termasuk setelah pembulatan.
+- **Pembagian** lewat chat bebas ("aku 1 dan 3, Budi 2, fries dibagi semua") atau tap nama per item, termasuk item yang dibagi beberapa orang.
+- **Share ke WhatsApp** (grup atau per orang) dan salin teks.
+- **Pengeluaran per akun** (Supabase Auth + Postgres dengan RLS): riwayat, total per bulan per mata uang, uang talangan, dan catatan manual. Split bill tetap bisa dipakai tanpa login.
+- **Rekening**: simpan rekening bank atau e-wallet di perangkat untuk dicantumkan di pesan.
 
 ## Struktur
 
 ```
-public/index.html   frontend: HTML, CSS, dan JavaScript dalam satu file
-server.js           server Express: menyajikan frontend dan endpoint Gemini
-package.json
-metadata.json       nama dan deskripsi app
-.env.example        contoh variabel lingkungan
+public/              frontend statis (dilayani Cloudflare Workers Assets)
+  index.html
+  js/app.js          UI chat, pengeluaran, akun
+  js/split.js        perhitungan split & format uang (diuji unit)
+src/
+  worker.js          Cloudflare Worker: /api/config, /api/health, /api/scan, /api/assign
+  receipt.js         prompt, request InferHub, parsing & validasi hasil struk
+supabase/
+  migrations/        tabel expenses + RLS
+  tests/             tes RLS dua akun (jalankan di SQL Editor)
+scripts/
+  test-inferhub.mjs  tes model InferHub dengan struk sintetis
+  make-fixtures.py   pembuat gambar struk sintetis + jawaban benar
+tests/               unit test Worker & split, tes DB lokal, tes browser e2e
+docs/SETUP.md        panduan setup Supabase, InferHub, Cloudflare
+wrangler.jsonc
 ```
 
-Endpoint server:
+Routing frontend memakai hash (`#beranda`, `#chat`, `#pengeluaran`, `#rekening`). Callback login ada di path `/auth/callback`.
 
-| Endpoint | Fungsi |
-|---|---|
-| `POST /api/scan` | Membaca foto struk, mengembalikan daftar menu dan biaya tambahan |
-| `POST /api/assign` | Menerjemahkan pesan bebas menjadi pembagian menu per orang |
-| `GET /api/health` | Cek server dan status API key |
-
-Routing frontend memakai hash: `#beranda`, `#chat`, `#pengeluaran`, `#rekening`.
-
-## Menjalankan di komputer sendiri
-
-Butuh Node.js 22.9 atau lebih baru dan API key Gemini dari [Google AI Studio](https://aistudio.google.com/apikey).
+## Mulai cepat
 
 ```bash
 npm install
-cp .env.example .env      # lalu isi GEMINI_API_KEY
-npm run dev
+cp .dev.vars.example .dev.vars   # isi INFERHUB_API_KEY dkk.
+npm run dev                      # http://localhost:8787
+npm test                         # unit test (tanpa key)
 ```
 
-Buka `http://localhost:3000`.
+Langkah lengkap ada di **[docs/SETUP.md](docs/SETUP.md)**: tes model InferHub, membuat project Supabase, URL callback, variabel lingkungan, dan deploy.
 
-Tanpa `GEMINI_API_KEY`, aplikasi tetap jalan: gunakan **Isi manual** atau **Coba bill contoh**, dan pembagian bisa diketik dengan format `Budi: 2, 4; Sari: 3; semua: 6`.
+## Catatan data & keamanan
 
-## Catatan data
-
-- Profil, rekening, dan pengeluaran tersimpan di `localStorage` browser masing-masing pengguna, tidak dikirim ke server.
-- Server hanya meneruskan foto struk dan daftar menu ke Gemini untuk diproses, dan tidak menyimpannya.
-- API key hanya ada di server. Jangan menaruhnya di `public/index.html` atau meng-commit file `.env`.
-- Jangan commit nomor rekening asli ke repo, termasuk di contoh atau seed data.
+- Key InferHub hanya ada di Worker (secret `INFERHUB_API_KEY`). Log Worker hanya berisi route, status, kode error, dan durasi; key, foto, dan isi struk tidak pernah dicatat.
+- Foto struk tidak disimpan di mana pun.
+- Tabel `expenses` hanya menyimpan pemilik, tanggal, judul/merchant, jatah pribadi, mata uang, dan status talangan. Setiap baris hanya bisa dibaca dan diubah pemiliknya (`auth.uid()`).
+- Rekening dan profil tersimpan di `localStorage` perangkat, tidak dikirim ke server.

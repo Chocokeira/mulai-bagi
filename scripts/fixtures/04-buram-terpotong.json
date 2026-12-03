@@ -1,0 +1,4 @@
+{
+  "expect_unreadable": true,
+  "note": "Bagian bawah (subtotal, pajak, total) terpotong dan teks buram. Lulus jika readable=false, atau issue diisi, atau total=null; gagal jika model mengarang total."
+}

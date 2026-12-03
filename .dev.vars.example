@@ -1,0 +1,7 @@
+# Salin menjadi .dev.vars untuk `npm run dev` (file ini diabaikan git).
+INFERHUB_API_KEY=sk-airo-isi-key-kamu
+# Nilai di bawah menimpa "vars" di wrangler.jsonc saat lokal
+INFERHUB_VISION_MODEL=
+RECEIPT_SCOPE=mula
+SUPABASE_URL=
+SUPABASE_PUBLISHABLE_KEY=
