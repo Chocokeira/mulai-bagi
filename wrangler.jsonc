@@ -14,7 +14,7 @@
   "observability": { "enabled": true },
   // Nilai non-rahasia. Rahasia (INFERHUB_API_KEY) diisi lewat dashboard / `wrangler secret put`, BUKAN di sini.
   "vars": {
-    "INFERHUB_VISION_MODEL": "",
+    "INFERHUB_VISION_MODEL": "ag/gemini-3.8-flash-high",
     "RECEIPT_SCOPE": "mula",
     "SUPABASE_URL": "",
     "SUPABASE_PUBLISHABLE_KEY": ""
