@@ -16,8 +16,8 @@
   "vars": {
     "INFERHUB_VISION_MODEL": "ag/gemini-3.8-flash-high",
     "RECEIPT_SCOPE": "mula",
-    "SUPABASE_URL": "",
-    "SUPABASE_PUBLISHABLE_KEY": ""
+    "SUPABASE_URL": "https://wpjnowgdlmsusbkiczrw.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_klTBw9IvinN155qmgst_wQ_K4SPF-DW"
   }
   // Opsional: rate limit bawaan Cloudflare.
   // "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }]
