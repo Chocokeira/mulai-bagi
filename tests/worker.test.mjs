@@ -143,3 +143,26 @@ test('normalizeReceipt menandai nilai ragu dan selisih total', () => {
 test('parseModelJSON menerima JSON di dalam teks', () => {
   assert.deepEqual(parseModelJSON('Berikut hasilnya: {"a":1} semoga membantu'), { a: 1 });
 });
+
+test('Service Charge dan Biaya Layanan terpisah: dijumlah masing-masing sekali', () => {
+  const r = normalizeReceipt({
+    merchant: 'Resto Uji', currency: 'IDR',
+    items: [{ name: 'Nasi', qty: 1, total: 100000 }],
+    subtotal: 100000,
+    service_lines: [{ label: 'Service Charge 5%', amount: '5.000' }, { label: 'Biaya Layanan', amount: 2000 }],
+    service: 7000, tax: 10700, total: 117700,
+  });
+  assert.equal(r.service, 7000);
+  assert.deepEqual(r.service_lines.map((l) => l.amount), [5000, 2000]);
+  assert.ok(!r.uncertain.includes('service'));
+  assert.equal(r.checks.sum_vs_total, 'ok');
+  const w = normalizeReceipt({ items: [{ name: 'A', qty: 1, total: 100000 }], service_lines: [{ label: 'Service Charge', amount: 5000 }, { label: 'Biaya Layanan', amount: 2000 }], service: 5000 });
+  assert.equal(w.service, 7000);
+  assert.ok(w.uncertain.includes('service'));
+});
+
+test('prompt scope any tidak menyebut Cafe Mula', async () => {
+  const { scanPrompt } = await import('../src/receipt.js');
+  assert.ok(!/mula/i.test(scanPrompt('any')));
+  assert.match(scanPrompt('any'), /Biaya Layanan/);
+});
