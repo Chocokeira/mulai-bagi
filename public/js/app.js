@@ -220,13 +220,14 @@ function startBill(b) {
   S.bill = b;
   push({ role: 'bot', kind: 'items' });
 }
-const DEMO = { merchant: 'Cafe Mula', date: null, currency: 'IDR', demo: true, items: [{ name: 'Kopi Susu Mula', qty: 2, total: 56000 }, { name: 'Americano', qty: 1, total: 25000 }, { name: 'Matcha Latte', qty: 1, total: 32000 }, { name: 'Croissant Butter', qty: 1, total: 27000 }, { name: 'Nasi Goreng Mula', qty: 1, total: 45000 }, { name: 'French Fries', qty: 1, total: 30000 }], service: 10750, tax: 22575, discount: 0, printedSubtotal: 215000, printedTotal: 248325 };
+const DEMO = { merchant: 'Kedai Contoh', date: null, currency: 'IDR', demo: true, items: [{ name: 'Kopi Susu', qty: 2, total: 56000 }, { name: 'Americano', qty: 1, total: 25000 }, { name: 'Matcha Latte', qty: 1, total: 32000 }, { name: 'Croissant Butter', qty: 1, total: 27000 }, { name: 'Nasi Goreng', qty: 1, total: 45000 }, { name: 'French Fries', qty: 1, total: 30000 }], service: 10750, tax: 22575, discount: 0, printedSubtotal: 215000, printedTotal: 248325 };
 
 function fromScan(v) {
   return {
     merchant: v.merchant || DEFAULT_MERCHANT, date: v.date, currency: CURRENCIES.includes(v.currency) || /^[A-Z]{3}$/.test(v.currency || '') ? v.currency : 'IDR',
     items: (v.items || []).map((i) => ({ name: String(i.name || 'Item').slice(0, 60), qty: Math.max(1, toInt(i.qty) || 1), total: Number(i.total) || 0, unc: !!i.uncertain })),
     service: v.service || 0, tax: v.tax || 0, discount: v.discount || 0,
+    serviceLines: Array.isArray(v.service_lines) ? v.service_lines.map((l) => ({ label: String(l.label || 'Service').slice(0, 60), amount: Number(l.amount) || 0 })) : [],
     printedSubtotal: v.subtotal ?? null, printedTotal: v.total ?? null,
     unc: Array.isArray(v.uncertain) ? v.uncertain.filter((f) => f !== 'merchant' || !DEFAULT_MERCHANT || v.merchant) : [],
   };
@@ -310,8 +311,9 @@ function itemsCard(m) {
   <div class="extra">
    <div><label for="g-service">Service</label><input id="g-service" data-g="service" inputmode="decimal" class="${uncCls('service').trim()}" value="${esc(fmtNum(b.service, cur))}"></div>
    <div><label for="g-tax">Pajak</label><input id="g-tax" data-g="tax" inputmode="decimal" class="${uncCls('tax').trim()}" value="${esc(fmtNum(b.tax, cur))}"></div>
-   <div><label for="g-discount">Diskon</label><input id="g-discount" data-g="discount" inputmode="decimal" class="${uncCls('discount').trim()}" value="${esc(fmtNum(b.discount, cur))}"></div>
+      <div><label for="g-discount">Diskon</label><input id="g-discount" data-g="discount" inputmode="decimal" class="${uncCls('discount').trim()}" value="${esc(fmtNum(b.discount, cur))}"></div>
   </div>
+  ${b.serviceLines?.length > 1 ? `<p class="hint">Service dari struk: ${b.serviceLines.map((l) => esc(l.label) + ' ' + esc(fmtMoney(l.amount, cur))).join(' + ')}</p>` : ''}
   <div class="chips" style="margin-top:8px"><button class="chip" data-act="pct" data-k="service" data-p="5">Service 5%</button><button class="chip" data-act="pct" data-k="service" data-p="10">Service 10%</button><button class="chip" data-act="pct" data-k="tax" data-p="10">Pajak 10% (setelah service)</button></div>
   <div class="extra two">
    <div><label for="g-psub">Subtotal di struk</label><input id="g-psub" data-g="printedSubtotal" inputmode="decimal" class="${uncCls('subtotal').trim()}" value="${b.printedSubtotal == null ? '' : esc(fmtNum(b.printedSubtotal, cur))}" placeholder="opsional"></div>
@@ -496,6 +498,7 @@ log.addEventListener('click', async (e) => {
   if (a === 'pct') {
     const { sub } = billTotals(b); const k = el.dataset.k;
     b[k] = roundTo((k === 'tax' ? sub + (b.service || 0) - (b.discount || 0) : sub) * el.dataset.p / 100, dig());
+    if (k === 'service') b.serviceLines = [];
     b.unc = (b.unc || []).filter((f) => f !== k); b.confirmed = false; return renderLog();
   }
   if (a === 'toAssign' || a === 'confirmGo') {
@@ -541,7 +544,7 @@ log.addEventListener('change', (e) => {
     else if (g === 'date') b.date = el.value || today();
     else if (g === 'currency') { b.currency = el.value; b.unc = (b.unc || []).filter((f) => f !== 'currency'); b.confirmed = false; return renderLog(); }
     else if (g === 'printedSubtotal' || g === 'printedTotal') { const v = toMoney(el.value, dig()); b[g] = v === null ? null : Math.abs(v); el.value = v === null ? '' : fmtNum(b[g], b.currency); }
-    else { b[g] = Math.abs(toMoney(el.value, dig()) ?? 0); el.value = fmtNum(b[g], b.currency); }
+    else { b[g] = Math.abs(toMoney(el.value, dig()) ?? 0); el.value = fmtNum(b[g], b.currency); if (g === 'service') b.serviceLines = []; }
     b.unc = (b.unc || []).filter((f) => f !== uncKey); el.classList.remove('unc'); b.confirmed = false;
     return refresh();
   }
