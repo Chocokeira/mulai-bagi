@@ -32,6 +32,7 @@ Kembalikan HANYA satu objek JSON (tanpa markdown) dengan bentuk:
   "items": [{"name": string, "qty": number, "unit_price": number | null, "total": number, "uncertain": boolean}],
   "subtotal": number | null,
   "service": number | null,
+  "service_lines": [{"label": string, "amount": number}],
   "tax": number | null,
   "discount": number | null,
   "total": number | null,
@@ -41,7 +42,8 @@ Aturan:
 - Angka adalah nilai uang dalam satuan mata uang struk. Untuk rupiah, titik adalah pemisah ribuan: "28.000" = 28000. Untuk mata uang lain ikuti format yang tercetak, mis. "12.50" = 12.5.
 - "total" pada item = harga baris (qty x harga satuan). Satu baris struk = satu item. Add-on berharga digabung ke item di atasnya; modifier tanpa harga diabaikan.
 - Jangan masukkan subtotal, service charge, pajak (PB1/PPN/VAT), diskon, pembulatan, pembayaran, atau kembalian ke "items".
-- "service" = service charge; "tax" = total pajak; "discount" = total potongan sebagai angka POSITIF; "total" = total akhir yang harus dibayar.
+- "service_lines" = SETIAP baris biaya layanan yang tercetak (mis. "Service Charge", "Biaya Layanan", "Service Fee"), satu entri per baris dengan label persis seperti di struk. Jika "Service Charge" dan "Biaya Layanan" tercetak sebagai dua baris terpisah, masukkan keduanya, masing-masing satu kali. Jangan mencatat baris yang sama dua kali.
+- "service" = jumlah semua "service_lines"; "tax" = total pajak; "discount" = total potongan sebagai angka POSITIF; "total" = total akhir yang harus dibayar.
 - Isi null untuk nilai yang tidak tercetak. JANGAN menebak atau menghitung angka yang tidak terlihat.
 - Tandai "uncertain": true pada item, atau masukkan nama field ke "uncertain", bila tulisannya kabur, terpotong, atau kamu ragu.
 - Jika foto bukan struk, terlalu buram, atau bagian penting terpotong sehingga daftar item/total tidak bisa dibaca dengan andal: "readable": false, isi "issue", dan "message" berisi satu kalimat bahasa Indonesia yang menjelaskan masalahnya dan meminta foto ulang. Item yang masih terbaca boleh tetap diisi.
@@ -151,6 +153,15 @@ export function normalizeReceipt(raw, { defaultCurrency = 'IDR' } = {}) {
     discount: money('discount'),
     total: money('total'),
   };
+    // Service dihitung oleh kode dari tiap baris biaya layanan, masing-masing sekali.
+  out.service_lines = (Array.isArray(r.service_lines) ? r.service_lines : []).slice(0, 10)
+    .map((l) => ({ label: String(l?.label ?? '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Service', amount: Math.abs(toMoney(l?.amount, d) ?? 0) }))
+    .filter((l) => l.amount > 0);
+  if (out.service_lines.length) {
+    const sum = round(out.service_lines.reduce((a, l) => a + l.amount, 0), d);
+    if (out.service !== null && Math.abs(out.service - sum) > 10 ** -d) uncertain.add('service');
+    out.service = sum;
+  }
   if (r.readable === false && !out.issue) out.issue = 'unreadable';
   if (!items.length && !out.issue) out.issue = 'unreadable';
   if (!out.merchant) uncertain.add('merchant');
