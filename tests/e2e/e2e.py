@@ -110,7 +110,7 @@ with sync_playwright() as p:
     check('simpan ulang tidak membuat entri ganda', len(rows) == 2, str(len(rows)))
     pg.goto('http://localhost:8702/#pengeluaran'); pg.wait_for_timeout(400)
     e = pg.inner_text('#exp')
-    check('pengeluaran dari akun: 2 catatan', e.count('Cafe Mula') >= 2, e[:300])
+    check('pengeluaran dari akun: 2 catatan', e.count('Kedai Contoh') >= 2, e[:300])
     pg.screenshot(path=f'{SHOTS}/e2e-4-expenses.png', full_page=True)
     pg.click('[data-auth=out]'); pg.wait_for_timeout(300)
     check('setelah keluar: riwayat disembunyikan', 'Masuk untuk menyimpan' in pg.inner_text('#exp'))
