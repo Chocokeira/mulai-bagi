@@ -15,7 +15,7 @@
   // Nilai non-rahasia. Rahasia (INFERHUB_API_KEY) diisi lewat dashboard / `wrangler secret put`, BUKAN di sini.
   "vars": {
     "INFERHUB_VISION_MODEL": "ag/gemini-3.8-flash-high",
-    "RECEIPT_SCOPE": "mula",
+    "RECEIPT_SCOPE": "any",
     "SUPABASE_URL": "https://wpjnowgdlmsusbkiczrw.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_klTBw9IvinN155qmgst_wQ_K4SPF-DW"
   }
