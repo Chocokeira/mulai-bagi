@@ -200,10 +200,10 @@ const say = (html) => push({ role: 'bot', kind: 'text', html });
 const me = (text) => push({ role: 'me', kind: 'text', html: '<p>' + esc(text) + '</p>' });
 const typing = () => push({ role: 'bot', kind: 'typing' });
 const untype = (m) => { S.msgs = S.msgs.filter((x) => x !== m); };
-const startBtns = '<div class="btns" style="margin-top:10px"><button class="btn sm pri" data-act="pick">Kirim foto struk</button><button class="btn sm" data-act="demo">Coba bill contoh</button><button class="btn sm" data-act="manual">Isi manual</button></div>';
+const startBtns = '<div class="btns" style="margin-top:10px"><button class="btn sm pri" data-act="camera">Foto struk</button><button class="btn sm" data-act="pick">Unggah dari galeri</button><button class="btn sm" data-act="manual">Isi manual</button><button class="btn sm" data-act="demo">Coba bill contoh</button></div>';
 function welcome() {
   S.msgs = [];
-  say(`<p>Halo${PROF.name ? ' ' + esc(PROF.name.split(' ')[0]) : ''}! ${T('Kirim foto bill Cafe Mula', 'Kirim foto struk dari kafe, restoran, atau toko mana pun')} lewat tombol kamera di bawah, nanti aku bacakan isinya.</p>${startBtns}`);
+  say(`<p>Halo${PROF.name ? ' ' + esc(PROF.name.split(' ')[0]) : ''}! Foto struk dari restoran, kafe, minimarket, atau toko, atau unggah dari galeri. Nanti aku bacakan isinya.</p>${startBtns}`);
 }
 const money = (n) => fmtMoney(n, S.bill?.currency || 'IDR');
 const num = (n) => fmtNum(n, S.bill?.currency || 'IDR');
@@ -264,16 +264,23 @@ const ERR_TEXT = {
 
 async function readBill(file) {
   if (S.busy) return; S.busy = true;
-  const { blob, url } = await shrink(file);
-  push({ role: 'me', kind: 'img', url });
+  try {
+    const { blob, url } = await shrink(file);
+    push({ role: 'me', kind: 'img', url });
+    await scanPhoto(blob);
+  } finally { S.busy = false; renderLog(); }
+}
+// Kirim foto ke Worker. Dipakai upload galeri, kamera, dan "Kirim ulang foto ini".
+async function scanPhoto(blob) {
   const t = typing();
   try {
     const v = await api('/api/scan', { image: await blobB64(blob), mimeType: blob.type || 'image/jpeg' });
     untype(t);
+    S.lastPhoto = null;
     if (!v.readable) {
       S.partial = v.items?.length ? v : null;
       const why = v.message || ISSUE_TEXT[v.issue] || ISSUE_TEXT.unreadable;
-      say(`<p>${esc(why)}</p><p>Coba foto ulang: seluruh struk masuk bingkai, tegak, dan cukup terang.</p><div class="btns" style="margin-top:8px"><button class="btn sm pri" data-act="pick">Foto ulang</button>${S.partial ? `<button class="btn sm" data-act="usePartial">Pakai ${S.partial.items.length} item yang terbaca</button>` : ''}<button class="btn sm" data-act="manual">Isi manual</button></div>`);
+      say(`<p>${esc(why)}</p><p>Coba foto ulang: seluruh struk masuk bingkai, tegak, dan cukup terang.</p><div class="btns" style="margin-top:8px"><button class="btn sm pri" data-act="camera">Foto ulang</button><button class="btn sm" data-act="pick">Unggah dari galeri</button>${S.partial ? `<button class="btn sm" data-act="usePartial">Pakai ${S.partial.items.length} item yang terbaca</button>` : ''}<button class="btn sm" data-act="manual">Isi manual</button></div>`);
       return;
     }
     const b = fromScan(v);
@@ -283,10 +290,10 @@ async function readBill(file) {
     startBill(b);
   } catch (e) {
     untype(t);
-    say(`<p>${esc(ERR_TEXT[e?.code] || e?.message || 'Aku gagal membaca foto itu.')}</p><div class="btns" style="margin-top:8px"><button class="btn sm pri" data-act="pick">Coba lagi</button><button class="btn sm" data-act="manual">Isi manual</button></div>`);
-  } finally { S.busy = false; renderLog(); }
+    S.lastPhoto = blob;
+    say(`<p>${esc(ERR_TEXT[e?.code] || e?.message || 'Foto gagal dikirim.')}</p><p>Fotonya masih tersimpan, kamu bisa kirim ulang tanpa memotret lagi.</p><div class="btns" style="margin-top:8px"><button class="btn sm pri" data-act="resend">Kirim ulang foto ini</button><button class="btn sm" data-act="camera">Foto ulang</button><button class="btn sm" data-act="pick">Unggah dari galeri</button><button class="btn sm" data-act="manual">Isi manual</button></div>`);
+  }
 }
-
 /* ---------- render ---------- */
 const uncCls = (f) => (S.bill?.unc?.includes(f) ? ' unc' : '');
 function itemsCard(m) {
@@ -482,12 +489,20 @@ async function onSend(text) {
 }
 $('#comp').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#txt').value; $('#txt').value = ''; onSend(v); });
 $('#attach').addEventListener('click', () => $('#file').click());
+$('#camBtn').addEventListener('click', () => openCamera());
 $('#file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) { scrollEnd(); readBill(f); } });
 
 log.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act, i = +el.dataset.i, p = el.dataset.p;
   if (a === 'pick') return $('#file').click();
+  if (a === 'camera') return openCamera();
+  if (a === 'resend') {
+    if (S.busy || !S.lastPhoto) return;
+    S.busy = true; scrollEnd();
+    try { await scanPhoto(S.lastPhoto); } finally { S.busy = false; renderLog(); }
+    return;
+  }
   if (a === 'demo') { say('<p>Ini bill contoh (bukan harga asli) supaya kamu bisa coba alurnya.</p>'); startBill(JSON.parse(JSON.stringify(DEMO))); scrollEnd(); return renderLog(); }
   if (a === 'manual') { say('<p>Isi item dan harganya di bawah. Harga diisi per baris (qty × harga satuan).</p>'); startBill({ merchant: DEFAULT_MERCHANT, items: [{ name: '', qty: 1, total: 0 }], service: 0, tax: 0, discount: 0, printedSubtotal: null, printedTotal: null, date: today(), currency: 'IDR' }); scrollEnd(); return renderLog(); }
   if (a === 'usePartial' && S.partial) { const b = fromScan(S.partial); b.items.forEach((x) => { x.unc = true; }); say('<p>Oke, aku pakai item yang terbaca. Semuanya bertanda kuning, lengkapi yang kurang ya.</p>'); startBill(b); S.partial = null; scrollEnd(); return renderLog(); }
@@ -552,6 +567,115 @@ log.addEventListener('change', (e) => {
   if (el.dataset.s === 'acc') { S.acc = el.value; if (S.stage === 'result') doCalc(); }
 });
 log.addEventListener('keydown', (e) => { if (e.target.id === 'newP' && e.key === 'Enter') { e.preventDefault(); log.querySelector('[data-act=addP]').click(); } });
+
+/* ---------- kamera ---------- */
+// Alur: buka kamera -> ambil foto -> pratinjau (Ambil ulang / Kirim ke chatbot) -> readBill (alur yang sama dengan upload galeri).
+const CAM = { stream: null, blob: null, url: null, src: 'live', lastFocus: null };
+const camEl = $('#cam'), camVideo = $('#camVideo'), camShot = $('#camShot'), camMsg = $('#camMsg'), camBar = $('#camBar'), camGuide = $('#camGuide');
+const camLiveOk = () => Boolean(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+function stopStream() {
+  if (CAM.stream) { CAM.stream.getTracks().forEach((t) => t.stop()); CAM.stream = null; }
+  camVideo.srcObject = null;
+}
+function clearShot() {
+  if (CAM.url) URL.revokeObjectURL(CAM.url);
+  CAM.url = null; CAM.blob = null; camShot.removeAttribute('src');
+}
+function camRender(state, msg = '') {
+  camVideo.hidden = state !== 'live';
+  camShot.hidden = state !== 'preview';
+  camGuide.hidden = state !== 'live';
+  camMsg.hidden = !['starting', 'error', 'paused'].includes(state);
+  camMsg.textContent = state === 'starting' ? 'Membuka kamera…' : msg;
+  const gallery = '<button type="button" class="btn sm" data-cam="gallery">Unggah dari galeri</button>';
+  camBar.innerHTML = state === 'live' ? `${gallery}<button type="button" class="shutter" data-cam="snap" aria-label="Ambil foto"></button>`
+    : state === 'preview' ? '<button type="button" class="btn" data-cam="retake">Ambil ulang</button><button type="button" class="btn pri" data-cam="send">Kirim ke chatbot</button>'
+    : state === 'error' ? `<button type="button" class="btn pri" data-cam="native">Buka kamera bawaan</button>${gallery}${camLiveOk() ? '<button type="button" class="btn sm" data-cam="retry">Coba lagi</button>' : ''}`
+    : state === 'paused' ? `<button type="button" class="btn pri" data-cam="retry">Buka kamera lagi</button>${gallery}`
+    : '';
+}
+async function startStream() {
+  stopStream(); camRender('starting');
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } } });
+    if (camEl.hidden) { stream.getTracks().forEach((t) => t.stop()); return; } // ditutup saat menunggu izin
+    CAM.stream = stream; CAM.src = 'live';
+    camVideo.srcObject = stream;
+    await camVideo.play().catch(() => {});
+    camRender('live');
+  } catch (e) {
+    stopStream();
+    const why = {
+      NotAllowedError: 'Izin kamera ditolak. Izinkan kamera untuk situs ini di pengaturan browser, atau pakai kamera bawaan perangkat / galeri.',
+      SecurityError: 'Izin kamera ditolak oleh browser. Pakai kamera bawaan perangkat atau unggah dari galeri.',
+      NotFoundError: 'Kamera tidak ditemukan di perangkat ini.',
+      OverconstrainedError: 'Kamera tidak ditemukan di perangkat ini.',
+      NotReadableError: 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu lalu coba lagi.',
+    }[e?.name];
+    camRender('error', why || 'Kamera tidak bisa dibuka di browser ini.');
+  }
+}
+async function openCamera() {
+  if (S.busy || !camEl.hidden) return;
+  CAM.lastFocus = document.activeElement;
+  clearShot();
+  camEl.hidden = false; document.body.style.overflow = 'hidden';
+  $('#camClose').focus();
+  if (!camLiveOk()) { camRender('error', 'Browser ini tidak mendukung kamera langsung. Pakai kamera bawaan perangkat atau unggah dari galeri.'); return; }
+  await startStream();
+}
+function closeCamera() {
+  stopStream(); clearShot();
+  if (camEl.hidden) return;
+  camEl.hidden = true; document.body.style.overflow = '';
+  camRender('closed');
+  if (CAM.lastFocus && document.contains(CAM.lastFocus)) CAM.lastFocus.focus();
+}
+function showShot(blob, src) {
+  clearShot();
+  CAM.blob = blob; CAM.src = src; CAM.url = URL.createObjectURL(blob);
+  camShot.src = CAM.url; camRender('preview');
+}
+async function snap() {
+  const w = camVideo.videoWidth, h = camVideo.videoHeight;
+  if (!w || !h) return;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  c.getContext('2d').drawImage(camVideo, 0, 0, w, h);
+  stopStream(); // kamera dimatikan begitu foto diambil
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
+  if (!blob) { camRender('error', 'Foto gagal diambil. Coba lagi.'); return; }
+  showShot(blob, 'live');
+}
+function sendShot() {
+  const blob = CAM.blob;
+  if (!blob || S.busy) return;
+  CAM.blob = null; // dikirim satu kali saja
+  closeCamera();
+  scrollEnd();
+  readBill(blob);
+}
+camBar.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-cam]'); if (!b) return;
+  const k = b.dataset.cam;
+  if (k === 'snap') return snap();
+  if (k === 'send') { b.disabled = true; return sendShot(); }
+  if (k === 'retake') { if (CAM.src === 'native') { clearShot(); return $('#fileCam').click(); } return startStream(); }
+  if (k === 'retry') return startStream();
+  if (k === 'native') return $('#fileCam').click();
+  if (k === 'gallery') { closeCamera(); return $('#file').click(); }
+});
+$('#camClose').addEventListener('click', closeCamera);
+$('#fileCam').addEventListener('change', (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (camEl.hidden) { CAM.lastFocus = document.activeElement; camEl.hidden = false; document.body.style.overflow = 'hidden'; }
+  showShot(f, 'native');
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !camEl.hidden) closeCamera(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && CAM.stream) { stopStream(); camRender('paused', 'Kamera dijeda karena halaman ditinggalkan.'); }
+});
+window.addEventListener('pagehide', stopStream);
 
 /* ---------- pengeluaran ---------- */
 let EM = today().slice(0, 7), EM_AUTO = true; const PEND = {};
@@ -661,6 +785,7 @@ function renderAll() {
 const VIEWS = ['beranda', 'chat', 'pengeluaran', 'rekening'];
 function route() {
   const h = location.hash.slice(1); const v = VIEWS.includes(h) ? h : 'beranda';
+  if (v !== 'chat') closeCamera();
   VIEWS.forEach((x) => $('#v-' + x).classList.toggle('on', x === v));
   document.querySelectorAll('[data-nav]').forEach((a) => { if (a.dataset.nav === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (v === 'chat' && !S.msgs.length) { welcome(); renderLog(); }
