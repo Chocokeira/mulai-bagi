@@ -34,7 +34,7 @@ with sync_playwright() as p:
     # ---------- 1. Mode lokal, struk Cafe Mula ----------
     ctx, pg, errs = page_for(b, 8701)
     pg.goto('http://localhost:8701/#chat'); pg.wait_for_selector('#log .bubble')
-    check('welcome menyebut Cafe Mula (scope mula)', 'Cafe Mula' in pg.inner_text('#log'))
+    check('welcome umum + tombol kamera/galeri', 'restoran, kafe, minimarket, atau toko' in pg.inner_text('#log') and pg.query_selector('[data-act=camera]') is not None and pg.query_selector('[data-act=pick]') is not None)
     upload(pg, '01-cafe-mula.jpg')
     t = pg.inner_text('#log')
     check('foto terbaca: 4 item dari Cafe Mula', 'Ketemu 4 item dari Cafe Mula' in t, t[-300:])
@@ -72,7 +72,7 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8703/#beranda'); pg.wait_for_timeout(300)
     check('scope any: copy landing berubah', 'Foto struknya' in pg.inner_text('h1'))
     pg.goto('http://localhost:8703/#chat'); pg.wait_for_selector('#log .bubble')
-    check('scope any: welcome tidak mengharuskan Cafe Mula', 'mana pun' in pg.inner_text('#log'))
+    check('scope any: welcome tidak menyebut Cafe Mula', 'Mula' not in pg.inner_text('#log').replace('Mulai', ''))
     upload(pg, '02-restoran.jpg', hub=4101)
     check('restoran: merchant terbaca', pg.input_value('#g-merchant') == 'Rumah Makan Daun Pisang')
     check('total salah: peringatan muncul', 'beda' in pg.inner_text('#totBox'))
