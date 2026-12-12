@@ -194,7 +194,7 @@ const blobB64 = (b) => new Promise((ok, no) => { const fr = new FileReader(); fr
 
 /* ---------- state chat ---------- */
 const S = { msgs: [], stage: 'idle', bill: null, people: ['Aku'], assign: [], payer: 'Aku', acc: '', billId: null, busy: false, partial: null };
-const BOT_AV = '<div class="av">m</div>';
+const BOT_AV = '<img class="av" src="/img/mulai-bagi-logo.png" alt="">';
 const push = (m) => { S.msgs.push(m); renderLog(); return m; };
 const say = (html) => push({ role: 'bot', kind: 'text', html });
 const me = (text) => push({ role: 'me', kind: 'text', html: '<p>' + esc(text) + '</p>' });
