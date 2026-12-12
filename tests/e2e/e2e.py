@@ -70,7 +70,7 @@ with sync_playwright() as p:
     # ---------- 3. Scope any + total tidak cocok ----------
     ctx, pg, errs = page_for(b, 8703, width=1200)
     pg.goto('http://localhost:8703/#beranda'); pg.wait_for_timeout(300)
-    check('scope any: copy landing berubah', 'Foto struknya' in pg.inner_text('h1'))
+    check('beranda: judul baru', 'Bagi tagihan.' in pg.inner_text('h1'))
     pg.goto('http://localhost:8703/#chat'); pg.wait_for_selector('#log .bubble')
     check('scope any: welcome tidak menyebut Cafe Mula', 'Mula' not in pg.inner_text('#log').replace('Mulai', ''))
     upload(pg, '02-restoran.jpg', hub=4101)
