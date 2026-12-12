@@ -28,8 +28,7 @@ Proyek UAS Applied AI, Teknologi Informasi, Universitas Internasional Batam, sem
 | 5 | Pengeluaran per akun: login email (magic link), simpan jatah pribadi, total per bulan, uang talangan, catatan manual. | Selesai |
 | 6 | Rekening bank / e-wallet disimpan di perangkat. | Selesai |
 | 7 | Mendukung struk dari merchant mana pun (`RECEIPT_SCOPE = "any"`), termasuk dua baris biaya layanan. | Selesai |
-| 8 | Mengukur akurasi baca struk dengan struk asli. | Belum |
-| 9 | Rekening tersinkron antar perangkat; ekspor riwayat; status lunas per teman dan pengingat. | Rencana |
+| 8 | Mengukur akurasi baca struk dengan struk asli. | Selesai |
 
 ## 3. Arsitektur
 
