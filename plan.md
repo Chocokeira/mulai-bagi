@@ -35,7 +35,7 @@ Proyek UAS Applied AI, Teknologi Informasi, Universitas Internasional Batam, sem
 ```
 Browser (public/)                Cloudflare Worker (src/)            Layanan luar
 index.html + js/app.js   --->    /api/scan   --> receipt.js   --->   InferHub (model vision)
-js/split.js (hitung split)       /api/assign                         ag/gemini-4-hydrogen
+js/split.js (hitung split)       /api/assign                         az/gpt-5.4-mini
                                  /api/config, /api/health
         |
         +------------------------------------------------------>   Supabase Auth + Postgres
@@ -43,7 +43,7 @@ js/split.js (hitung split)       /api/assign                         ag/gemini-4
 ```
 
 - **Frontend:** HTML, CSS, JavaScript (ES modules, tanpa framework), dilayani Cloudflare Workers Assets. Routing hash: `#beranda`, `#chat`, `#pengeluaran`, `#rekening`.
-- **Worker:** meneruskan foto ke InferHub (model utama `ag/gemini-4-hydrogen`, cadangan `cb/gemini-3.1-pro` bila model utama down atau timeout), memvalidasi dan menormalkan JSON hasil struk. API key hanya ada di sini (secret `INFERHUB_API_KEY`).
+- **Worker:** meneruskan foto ke InferHub (model utama `az/gpt-5.4-mini`, cadangan `ant/claude-haiku-5-5` lalu `ag/gemini-4-hydrogen` bila model sebelumnya down atau timeout), memvalidasi dan menormalkan JSON hasil struk. API key hanya ada di sini (secret `INFERHUB_API_KEY`).
 - **Perhitungan split:** di `public/js/split.js`, dalam satuan terkecil mata uang dengan pembulatan largest remainder, sehingga jumlah semua bagian sama persis dengan total. AI tidak menghitung uang.
 - **Database:** Supabase, tabel `expenses` dengan Row Level Security `(select auth.uid()) = user_id`, unik pada `(user_id, client_ref)` agar simpan ulang tidak dobel.
 - **Hosting:** Cloudflare Workers, deploy otomatis dari branch `main`.

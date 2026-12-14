@@ -15,9 +15,9 @@
   // Nilai non-rahasia. Rahasia (INFERHUB_API_KEY) diisi lewat dashboard / `wrangler secret put`, BUKAN di sini.
   "vars": {
     // Model pertama dipakai dulu; model sesudah koma jadi cadangan bila yang pertama down/timeout.
-    "INFERHUB_VISION_MODEL": "ag/gemini-4-hydrogen,cb/gemini-3.1-pro",
+    "INFERHUB_VISION_MODEL": "az/gpt-5.4-mini,ant/claude-haiku-5-5,ag/gemini-4-hydrogen",
     // Batas tunggu per model (ms). Total semua percobaan maks. 90 dtk.
-    "INFERHUB_TIMEOUT_MS": "45000",
+    "INFERHUB_TIMEOUT_MS": "40000",
     "RECEIPT_SCOPE": "any",
     "SUPABASE_URL": "https://wpjnowgdlmsusbkiczrw.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_klTBw9IvinN155qmgst_wQ_K4SPF-DW"
