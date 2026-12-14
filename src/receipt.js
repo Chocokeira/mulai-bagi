@@ -212,7 +212,8 @@ export function mapInferHubError(status, code) {
   if (status === 402) return { code: 'balance', status: 502, message: 'Saldo InferHub habis.' };
   if (status === 403) return { code: code === 'model_not_allowed_for_key' ? 'model_not_allowed' : 'key_scope', status: 502, message: 'Key InferHub tidak diizinkan memakai model ini.' };
   if (status === 404) return { code: 'model_not_found', status: 502, message: 'Model di INFERHUB_VISION_MODEL tidak ditemukan.' };
-  if (status === 422) return { code: code || 'unprocessable', status: 502, message: code === 'unsupported_modality' ? 'Model tidak menerima input gambar.' : 'Tidak ada provider yang bisa memproses permintaan ini.' };
+  if (status >= 500) return { code: 'upstream', status: 502, message: 'Layanan AI sedang bermasalah, coba lagi.' };
+  if (status === 422) return { code: code === 'unsupported_modality' ? 'unsupported_modality' : 'unprocessable', status: 502, message: code === 'unsupported_modality' ? 'Model tidak menerima input gambar.' : 'Tidak ada provider yang bisa memproses permintaan ini.' };
   if (status === 429) return { code: 'rate_limited', status: 429, message: 'Terlalu banyak permintaan, coba lagi sebentar.' };
   return { code: 'upstream', status: 502, message: 'Layanan AI sedang bermasalah, coba lagi.' };
 }

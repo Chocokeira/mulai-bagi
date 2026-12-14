@@ -166,3 +166,49 @@ test('prompt scope any tidak menyebut Cafe Mula', async () => {
   assert.ok(!/mula/i.test(scanPrompt('any')));
   assert.match(scanPrompt('any'), /Biaya Layanan/);
 });
+
+test('model utama timeout/5xx → otomatis pakai model cadangan', async () => {
+  const seen = [];
+  globalThis.fetch = async (url, init) => {
+    const body = JSON.parse(init.body); seen.push(body.model);
+    if (body.model === 'a/down') return new Response(JSON.stringify({ error: { message: 'down' } }), { status: 503 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: '{"readable":true,"merchant":"Kedai","items":[{"name":"Teh","qty":1,"total":5000}],"total":5000}' } }] }), { status: 200 });
+  };
+  const r = await worker.fetch(post('/api/scan', { image: IMG }), env({ INFERHUB_VISION_MODEL: 'a/down, b/up' }));
+  assert.equal(r.status, 200);
+  assert.deepEqual(seen, ['a/down', 'b/up']);
+  assert.equal((await r.json()).data.merchant, 'Kedai');
+  assert.ok(logs.some((l) => l.includes('"attempt":0') && l.includes('upstream:503')));
+});
+
+test('timeout per model memakai INFERHUB_TIMEOUT_MS lalu pindah ke cadangan', async () => {
+  const seen = [];
+  globalThis.fetch = async (url, init) => {
+    const body = JSON.parse(init.body); seen.push(body.model);
+    if (body.model === 'a/slow') {
+      return new Promise((_, rej) => init.signal.addEventListener('abort', () => rej(Object.assign(new Error('t'), { name: 'TimeoutError' }))));
+    }
+    return new Response(JSON.stringify({ choices: [{ message: { content: '{"readable":true,"items":[{"name":"Teh","qty":1,"total":5000}],"total":5000}' } }] }), { status: 200 });
+  };
+  const t0 = Date.now();
+  const keep = setInterval(() => {}, 1000); // timer AbortSignal.timeout tidak menahan event loop
+  const r = await worker.fetch(post('/api/scan', { image: IMG }), env({ INFERHUB_VISION_MODEL: 'a/slow,b/fast', INFERHUB_TIMEOUT_MS: '5000' })).finally(() => clearInterval(keep));
+  assert.equal(r.status, 200);
+  assert.deepEqual(seen, ['a/slow', 'b/fast']);
+  assert.ok(Date.now() - t0 < 8000);
+});
+
+test('key ditolak (401) tidak dicoba ulang ke model lain', async () => {
+  const seen = [];
+  globalThis.fetch = async (url, init) => { seen.push(JSON.parse(init.body).model); return new Response('{}', { status: 401 }); };
+  const r = await worker.fetch(post('/api/scan', { image: IMG }), env({ INFERHUB_VISION_MODEL: 'a/x,b/y' }));
+  assert.equal(r.status, 502);
+  assert.deepEqual(seen, ['a/x']);
+});
+
+test('/api/health menampilkan model utama dan cadangan', async () => {
+  const r = await worker.fetch(new Request('https://x.test/api/health'), env({ INFERHUB_VISION_MODEL: 'a/one,b/two' }));
+  const j = await r.json();
+  assert.equal(j.model, 'a/one');
+  assert.deepEqual(j.fallback, ['b/two']);
+});
