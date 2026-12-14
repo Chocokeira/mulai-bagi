@@ -111,7 +111,8 @@ Tidak ada langkah build. Semua variabel dibaca **saat Worker berjalan** (runtime
 | Nama | Rahasia? | Production (Cloudflare) | Lokal | Fungsi |
 |---|---|---|---|---|
 | `INFERHUB_API_KEY` | **Ya** | Dashboard → Worker → **Settings → Variables and Secrets → Add → Type: Secret** (atau `npx wrangler secret put INFERHUB_API_KEY`) | `.dev.vars` | Key InferHub, hanya di Worker |
-| `INFERHUB_VISION_MODEL` | Tidak | `wrangler.jsonc` → `vars` | `.dev.vars` (menimpa) | ID model vision hasil tes |
+| `INFERHUB_VISION_MODEL` | Tidak | `wrangler.jsonc` → `vars` | `.dev.vars` (menimpa) | ID model vision hasil tes; boleh beberapa ID dipisah koma, model sesudah koma jadi cadangan |
+| `INFERHUB_TIMEOUT_MS` | Tidak | `wrangler.jsonc` → `vars` | `.dev.vars` (menimpa) | Batas tunggu per model dalam ms (default 45000; total semua percobaan maks. 90 dtk) |
 | `INFERHUB_TEXT_MODEL` | Tidak | opsional, `vars` | opsional | Model untuk chat "siapa pesan apa"; default = model vision |
 | `RECEIPT_SCOPE` | Tidak | `vars` | `.dev.vars` | `mula` (default) atau `any` setelah model lolos |
 | `SUPABASE_URL` | Tidak | `vars` | `.dev.vars` | Project URL Supabase |

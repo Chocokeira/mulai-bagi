@@ -14,7 +14,10 @@
   "observability": { "enabled": true },
   // Nilai non-rahasia. Rahasia (INFERHUB_API_KEY) diisi lewat dashboard / `wrangler secret put`, BUKAN di sini.
   "vars": {
-    "INFERHUB_VISION_MODEL": "ag/gemini-3.8-flash-high",
+    // Model pertama dipakai dulu; model sesudah koma jadi cadangan bila yang pertama down/timeout.
+    "INFERHUB_VISION_MODEL": "ag/gemini-4-hydrogen,cb/gemini-3.1-pro",
+    // Batas tunggu per model (ms). Total semua percobaan maks. 90 dtk.
+    "INFERHUB_TIMEOUT_MS": "45000",
     "RECEIPT_SCOPE": "any",
     "SUPABASE_URL": "https://wpjnowgdlmsusbkiczrw.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_klTBw9IvinN155qmgst_wQ_K4SPF-DW"
